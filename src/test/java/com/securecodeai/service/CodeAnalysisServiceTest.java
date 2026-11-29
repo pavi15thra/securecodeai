@@ -307,4 +307,44 @@ public void testApiKeyHyphenDetection() {
             response.getFindings().get(0).getVulnerabilityName()
     );
 }
+
+@Test
+public void testHardcodedPasswordLineNumber() {
+
+    String sourceCode =
+            "public class Login {\n" +
+            "    String username = \"admin\";\n" +
+            "    String password = \"admin123\";\n" +
+            "}";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            3,
+            response.getFindings().get(0).getLineNumber()
+    );
+
+}
+@Test
+public void testSqlInjectionLineNumber() {
+
+    String sourceCode =
+            "public class UserService {\n" +
+            "    String name = \"admin\";\n" +
+            "    String query = \"SELECT * FROM users WHERE name = \" + userInput;\n" +
+            "}";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            3,
+            response.getFindings().get(0).getLineNumber()
+    );
+}
 }

@@ -14,14 +14,28 @@ import com.securecodeai.model.VulnerabilityFinding;
 @Service
 public class CodeAnalysisService {
 
-   
-private static final Pattern CREDENTIAL_PATTERN = Pattern.compile(
-    "(?i)\\b(password|passwd|pwd|api[_-]?key|secret|token)\\b\\s*=\\s*(['\"])([^'\"]+)\\2"
-);
+    private static final Pattern CREDENTIAL_PATTERN = Pattern.compile(
+        "(?i)\\b(password|passwd|pwd|api[_-]?key|secret|token)\\b\\s*=\\s*(['\"])([^'\"]+)\\2"
+    );
 
     private static final Pattern SQL_INJECTION_PATTERN = Pattern.compile(
         "(?i)(SELECT|UPDATE|DELETE|INSERT)\\b[^;\\n]*\\+\\s*[a-zA-Z_$][a-zA-Z0-9_$]*"
     );
+
+    // Calculate the line number of a detected match
+    private int calculateLineNumber(String sourceCode, int matchPosition) {
+
+        int lineNumber = 1;
+
+        for (int i = 0; i < matchPosition; i++) {
+
+            if (sourceCode.charAt(i) == '\n') {
+                lineNumber++;
+            }
+        }
+
+        return lineNumber;
+    }
 
     public ScanResponse analyzeCode(String sourceCode) {
 
@@ -76,6 +90,10 @@ private static final Pattern CREDENTIAL_PATTERN = Pattern.compile(
                 "Remove hardcoded credentials and use environment variables or a secure secrets manager."
             );
 
+            finding.setLineNumber(
+                calculateLineNumber(sourceCode, matcher.start())
+            );
+
             findings.add(finding);
         }
 
@@ -99,6 +117,10 @@ private static final Pattern CREDENTIAL_PATTERN = Pattern.compile(
             finding.setRecommendation(
                 "Use prepared statements with parameterized queries instead of "
                 + "concatenating user input directly into SQL statements."
+            );
+
+            finding.setLineNumber(
+                calculateLineNumber(sourceCode, sqlMatcher.start())
             );
 
             findings.add(finding);
