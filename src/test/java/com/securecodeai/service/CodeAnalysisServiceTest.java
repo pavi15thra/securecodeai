@@ -186,4 +186,125 @@ public void testMismatchedCredentialQuotes() {
             response.getStatus()
     );
 }
+@Test
+public void testEmptyHardcodedPassword() {
+
+    String sourceCode = "String password = \"\";";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(0, response.getTotalFindings());
+
+    assertEquals(
+            "NO_VULNERABILITIES_FOUND",
+            response.getStatus()
+    );
+}
+@Test
+public void testEnvironmentVariablePassword() {
+
+    String sourceCode =
+            "String password = System.getenv(\"APP_PASSWORD\");";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(0, response.getTotalFindings());
+
+    assertEquals(
+            "NO_VULNERABILITIES_FOUND",
+            response.getStatus()
+    );
+}
+@Test
+public void testDoubleQuotedPasswordDetection() {
+
+    String sourceCode = "String password = \"admin123\";";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            "Hardcoded Password",
+            response.getFindings().get(0).getVulnerabilityName()
+    );
+}
+@Test
+public void testSingleQuotedPasswordDetection() {
+
+    String sourceCode = "String password = 'admin123';";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            "Hardcoded Password",
+            response.getFindings().get(0).getVulnerabilityName()
+    );
+}
+@Test
+public void testPasswdDetection() {
+
+    String sourceCode = "String passwd = \"admin123\";";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            "Hardcoded Password",
+            response.getFindings().get(0).getVulnerabilityName()
+    );
+}
+@Test
+public void testPwdDetection() {
+
+    String sourceCode = "String pwd = \"admin123\";";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            "Hardcoded Password",
+            response.getFindings().get(0).getVulnerabilityName()
+    );
+}
+@Test
+public void testApiKeyUnderscoreDetection() {
+
+    String sourceCode = "String api_key = \"ABC123XYZ\";";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            "Hardcoded API Key",
+            response.getFindings().get(0).getVulnerabilityName()
+    );
+}
+@Test
+public void testApiKeyHyphenDetection() {
+
+    String sourceCode = "String api-key = \"ABC123XYZ\";";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    assertEquals(
+            "Hardcoded API Key",
+            response.getFindings().get(0).getVulnerabilityName()
+    );
+}
 }
