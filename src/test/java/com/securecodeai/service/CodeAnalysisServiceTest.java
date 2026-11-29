@@ -347,4 +347,52 @@ public void testSqlInjectionLineNumber() {
             response.getFindings().get(0).getLineNumber()
     );
 }
+
+@Test
+public void testHardcodedPasswordCodeSnippet() {
+
+    String sourceCode =
+            "public class Login {\n" +
+            "    String username = \"admin\";\n" +
+            "    String password = \"admin123\";\n" +
+            "}";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    VulnerabilityFinding finding =
+            response.getFindings().get(0);
+
+    assertEquals(3, finding.getLineNumber());
+
+    assertEquals(
+            "String password = \"admin123\";",
+            finding.getCodeSnippet()
+    );
+}
+@Test
+public void testSqlInjectionCodeSnippet() {
+
+    String sourceCode =
+            "public class UserService {\n" +
+            "    String query = \"SELECT * FROM users WHERE name = \" + userInput;\n" +
+            "}";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(1, response.getTotalFindings());
+
+    VulnerabilityFinding finding =
+            response.getFindings().get(0);
+
+    assertEquals(2, finding.getLineNumber());
+
+    assertEquals(
+            "String query = \"SELECT * FROM users WHERE name = \" + userInput;",
+            finding.getCodeSnippet()
+    );
+}
 }

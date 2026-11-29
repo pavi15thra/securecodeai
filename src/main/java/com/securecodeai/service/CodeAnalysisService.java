@@ -37,6 +37,18 @@ public class CodeAnalysisService {
         return lineNumber;
     }
 
+    // Extract the source-code line containing the vulnerability
+    private String extractCodeSnippet(String sourceCode, int lineNumber) {
+
+        String[] lines = sourceCode.split("\\r?\\n", -1);
+
+        if (lineNumber < 1 || lineNumber > lines.length) {
+            return "";
+        }
+
+        return lines[lineNumber - 1].trim();
+    }
+
     public ScanResponse analyzeCode(String sourceCode) {
 
         ScanResponse response = new ScanResponse();
@@ -90,8 +102,12 @@ public class CodeAnalysisService {
                 "Remove hardcoded credentials and use environment variables or a secure secrets manager."
             );
 
-            finding.setLineNumber(
-                calculateLineNumber(sourceCode, matcher.start())
+            int lineNumber = calculateLineNumber(sourceCode, matcher.start());
+
+            finding.setLineNumber(lineNumber);
+
+            finding.setCodeSnippet(
+                extractCodeSnippet(sourceCode, lineNumber)
             );
 
             findings.add(finding);
@@ -119,8 +135,12 @@ public class CodeAnalysisService {
                 + "concatenating user input directly into SQL statements."
             );
 
-            finding.setLineNumber(
-                calculateLineNumber(sourceCode, sqlMatcher.start())
+            int lineNumber = calculateLineNumber(sourceCode, sqlMatcher.start());
+
+            finding.setLineNumber(lineNumber);
+
+            finding.setCodeSnippet(
+                extractCodeSnippet(sourceCode, lineNumber)
             );
 
             findings.add(finding);
