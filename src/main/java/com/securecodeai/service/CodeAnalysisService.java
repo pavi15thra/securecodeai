@@ -14,9 +14,10 @@ import com.securecodeai.model.VulnerabilityFinding;
 @Service
 public class CodeAnalysisService {
 
-    private static final Pattern CREDENTIAL_PATTERN = Pattern.compile(
-        "(?i)\\b(password|passwd|pwd|api[_-]?key|secret|token)\\b\\s*=\\s*(['\"])[^'\"]+['\"]"
-    );
+   
+private static final Pattern CREDENTIAL_PATTERN = Pattern.compile(
+    "(?i)\\b(password|passwd|pwd|api[_-]?key|secret|token)\\b\\s*=\\s*(['\"])([^'\"]+)\\2"
+);
 
     private static final Pattern SQL_INJECTION_PATTERN = Pattern.compile(
         "(?i)(SELECT|UPDATE|DELETE|INSERT)\\b[^;\\n]*\\+\\s*[a-zA-Z_$][a-zA-Z0-9_$]*"

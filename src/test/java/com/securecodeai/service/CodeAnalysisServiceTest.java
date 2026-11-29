@@ -171,4 +171,19 @@ public class CodeAnalysisServiceTest {
                                 .equals("SQL Injection"))
         );
     }
+    @Test
+public void testMismatchedCredentialQuotes() {
+
+    String sourceCode = "String password = \"admin123';";
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(0, response.getTotalFindings());
+
+    assertEquals(
+            "NO_VULNERABILITIES_FOUND",
+            response.getStatus()
+    );
+}
 }
