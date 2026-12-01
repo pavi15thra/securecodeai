@@ -395,4 +395,19 @@ public void testSqlInjectionCodeSnippet() {
             finding.getCodeSnippet()
     );
 }
+@Test
+public void testSqlInjectionRegexWithCodeQLPattern() {
+
+    String sourceCode =
+            "selectb" + "deleteb".repeat(1000);
+
+    ScanResponse response =
+            codeAnalysisService.analyzeCode(sourceCode);
+
+    assertEquals(0, response.getTotalFindings());
+    assertEquals(
+            "NO_VULNERABILITIES_FOUND",
+            response.getStatus()
+    );
+}
 }

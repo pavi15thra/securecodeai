@@ -18,9 +18,52 @@ public class CodeAnalysisService {
         "(?i)\\b(password|passwd|pwd|api[_-]?key|secret|token)\\b\\s*=\\s*(['\"])([^'\"]+)\\2"
     );
 
-    private static final Pattern SQL_INJECTION_PATTERN = Pattern.compile(
-        "(?i)(SELECT|UPDATE|DELETE|INSERT)\\b[^;\\n]*\\+\\s*[a-zA-Z_$][a-zA-Z0-9_$]*"
-    );
+    // Check for potential SQL injection without using a regex
+    private boolean isPotentialSqlInjectionLine(String line) {
+
+        String[] keywords = {"SELECT", "UPDATE", "DELETE", "INSERT"};
+
+        for (String keyword : keywords) {
+
+            for (int i = 0; i <= line.length() - keyword.length(); i++) {
+
+                if (!line.regionMatches(true, i, keyword, 0, keyword.length())) {
+                    continue;
+                }
+
+                int keywordEnd = i + keyword.length();
+
+                if (keywordEnd < line.length()
+                        && Character.isLetterOrDigit(line.charAt(keywordEnd))) {
+                    continue;
+                }
+
+                int semicolon = line.indexOf(';', keywordEnd);
+                int plus = line.indexOf('+', keywordEnd);
+
+                if (plus == -1 || (semicolon != -1 && plus > semicolon)) {
+                    continue;
+                }
+
+                int variableStart = plus + 1;
+
+                while (variableStart < line.length()
+                        && Character.isWhitespace(line.charAt(variableStart))) {
+                    variableStart++;
+                }
+
+                if (variableStart < line.length()
+                        && (Character.isLetter(line.charAt(variableStart))
+                        || line.charAt(variableStart) == '_'
+                        || line.charAt(variableStart) == '$')) {
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     // Calculate the line number of a detected match
     private int calculateLineNumber(String sourceCode, int matchPosition) {
@@ -64,7 +107,6 @@ public class CodeAnalysisService {
         }
 
         // Detect hardcoded credentials
-
         Matcher matcher = CREDENTIAL_PATTERN.matcher(sourceCode);
 
         while (matcher.find()) {
@@ -113,37 +155,33 @@ public class CodeAnalysisService {
             findings.add(finding);
         }
 
-        // Detect potential SQL Injection
+        // Detect potential SQL Injection without regex
+        String[] lines = sourceCode.split("\\r?\\n", -1);
 
-        Matcher sqlMatcher = SQL_INJECTION_PATTERN.matcher(sourceCode);
+        for (int i = 0; i < lines.length; i++) {
 
-        while (sqlMatcher.find()) {
+            if (isPotentialSqlInjectionLine(lines[i])) {
 
-            VulnerabilityFinding finding = new VulnerabilityFinding();
+                VulnerabilityFinding finding = new VulnerabilityFinding();
 
-            finding.setVulnerabilityName("SQL Injection");
+                finding.setVulnerabilityName("SQL Injection");
+                finding.setSeverity("HIGH");
 
-            finding.setSeverity("HIGH");
+                finding.setDescription(
+                    "A SQL statement appears to be concatenated with a variable, "
+                    + "which may allow untrusted input to alter the SQL query."
+                );
 
-            finding.setDescription(
-                "A SQL statement appears to be concatenated with a variable, "
-                + "which may allow untrusted input to alter the SQL query."
-            );
+                finding.setRecommendation(
+                    "Use prepared statements with parameterized queries instead of "
+                    + "concatenating user input directly into SQL statements."
+                );
 
-            finding.setRecommendation(
-                "Use prepared statements with parameterized queries instead of "
-                + "concatenating user input directly into SQL statements."
-            );
+                finding.setLineNumber(i + 1);
+                finding.setCodeSnippet(lines[i].trim());
 
-            int lineNumber = calculateLineNumber(sourceCode, sqlMatcher.start());
-
-            finding.setLineNumber(lineNumber);
-
-            finding.setCodeSnippet(
-                extractCodeSnippet(sourceCode, lineNumber)
-            );
-
-            findings.add(finding);
+                findings.add(finding);
+            }
         }
 
         response.setTotalFindings(findings.size());
